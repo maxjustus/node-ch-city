@@ -3,7 +3,7 @@ import { test, describe } from "node:test";
 import assert from "node:assert";
 import { execSync } from "node:child_process";
 
-const query = async (sql) => {
+const query = async (sql: string): Promise<Record<string, string>[]> => {
   try {
     const result = execSync("clickhouse local --output-format JSONEachRow", {
       input: sql,
@@ -17,12 +17,12 @@ const query = async (sql) => {
       .filter((line) => line.trim());
     return lines.map((line) => JSON.parse(line));
   } catch (error) {
-    throw new Error(`ClickHouse query failed: ${error.message}`);
+    throw new Error(`ClickHouse query failed: ${(error as Error).message}`);
   }
 };
 
 describe("ch64", () => {
-  const getClickHouseHashes = async (keys) => {
+  const getClickHouseHashes = async (keys: string[]): Promise<Record<string, string>> => {
     const columns = keys
       .map((key, i) => `cityHash64('${key}') as key_${i}`)
       .join(", ");
@@ -32,7 +32,7 @@ describe("ch64", () => {
     return result[0];
   };
 
-  const expectEqualHashes = (clickhouseHashLookup, testValues) => {
+  const expectEqualHashes = (clickhouseHashLookup: Record<string, string>, testValues: string[]): void => {
     for (const [i, key] of testValues.entries()) {
       const chHash = clickhouseHashLookup[`key_${i}`];
       const jsHash = ch64(key).toString();
@@ -50,7 +50,7 @@ describe("ch64", () => {
     }
   };
 
-  const generateRandomStringOfLength = (length) => {
+  const generateRandomStringOfLength = (length: number): string => {
     const characters =
       "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
     const charactersLength = characters.length;

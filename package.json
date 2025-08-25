@@ -1,0 +1,20 @@
+{
+  "name": "node-ch-city",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "dist/ch64.js",
+  "types": "dist/ch64.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "test": "node --test dist/*.test.js",
+    "dev": "tsc --watch",
+    "pretest": "npm run build"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.0",
+    "@types/node": "^20.0.0"
+  }
+}

@@ -21,9 +21,9 @@ const k1 = 0xb492b66fbe98f273n;
 const k2 = 0x9ae16a3b2f90404fn;
 const k3 = 0xc949d7c7509e6557n;
 
-const mod64 = (n) => n & 0xffffffffffffffffn;
+const mod64 = (n: bigint): bigint => n & 0xffffffffffffffffn;
 
-function rot64(val, shift) {
+function rot64(val: bigint, shift: bigint): bigint {
   shift = shift & 63n;
 
   if (shift === 0n) return val;
@@ -35,13 +35,13 @@ function rot64(val, shift) {
   return mod64(right | left);
 }
 
-function shiftMix(val) {
+function shiftMix(val: bigint): bigint {
   val = mod64(val);
 
   return mod64(val ^ (val >> 47n));
 }
 
-function hash128to64(low, high) {
+function hash128to64(low: bigint, high: bigint): bigint {
   const mul = 0x9ddfea08eb382d69n;
   let a = mod64((low ^ high) * mul);
   a = mod64(a ^ (a >> 47n));
@@ -52,9 +52,14 @@ function hash128to64(low, high) {
   return b;
 }
 
-const ch16 = (u, v) => hash128to64(u, v);
+const ch16 = (u: bigint, v: bigint): bigint => hash128to64(u, v);
 
-function weakHash32Seeds(w, x, y, z, a, b) {
+interface WeakHashResult {
+  Low: bigint;
+  High: bigint;
+}
+
+function weakHash32Seeds(w: bigint, x: bigint, y: bigint, z: bigint, a: bigint, b: bigint): WeakHashResult {
   a = mod64(a + w);
   b = rot64(mod64(b + a + z), 21n);
   const c = a;
@@ -64,11 +69,11 @@ function weakHash32Seeds(w, x, y, z, a, b) {
   return { Low: mod64(a + z), High: mod64(b + c) };
 }
 
-const fetch32 = (buf, offset) => BigInt(buf.readUInt32LE(offset));
+const fetch32 = (buf: Buffer, offset: number): bigint => BigInt(buf.readUInt32LE(offset));
 
-const fetch64 = (buf, offset) => buf.readBigUInt64LE(offset);
+const fetch64 = (buf: Buffer, offset: number): bigint => buf.readBigUInt64LE(offset);
 
-const weakHash32SeedsByte = (buf, offset, a, b) =>
+const weakHash32SeedsByte = (buf: Buffer, offset: number, a: bigint, b: bigint): WeakHashResult =>
   weakHash32Seeds(
     fetch64(buf, offset),
     fetch64(buf, offset + 8),
@@ -78,7 +83,7 @@ const weakHash32SeedsByte = (buf, offset, a, b) =>
     b,
   );
 
-function ch0to16(s, length) {
+function ch0to16(s: Buffer, length: number): bigint {
   if (length > 8) {
     const a = fetch64(s, 0);
     const b = fetch64(s, length - 8);
@@ -106,7 +111,7 @@ function ch0to16(s, length) {
   return k2;
 }
 
-function ch17to32(s, length) {
+function ch17to32(s: Buffer, length: number): bigint {
   const a = mod64(fetch64(s, 0) * k1);
   const b = fetch64(s, 8);
   const c = mod64(fetch64(s, length - 8) * k2);
@@ -117,7 +122,7 @@ function ch17to32(s, length) {
   return mod64(ch16(val1, val2));
 }
 
-function ch33to64(s, length) {
+function ch33to64(s: Buffer, length: number): bigint {
   let z = fetch64(s, 24);
   let a = mod64(
     fetch64(s, 0) + mod64((BigInt(length) + fetch64(s, length - 16)) * k0),
@@ -148,11 +153,10 @@ function ch33to64(s, length) {
 }
 
 // Same logic as Go code: (len-1)&^63 clears lower 6 bits
-const nearestMultiple64 = (len) => (len - 1) & ~63;
+const nearestMultiple64 = (len: number): number => (len - 1) & ~63;
 
-/** @param {string} input */
-function CH64(input) {
-  let buf;
+export default function CH64(input: string | Buffer): bigint {
+  let buf: Buffer;
 
   if (!Buffer.isBuffer(input)) {
     buf = Buffer.from(input);
@@ -206,5 +210,3 @@ function CH64(input) {
 
   return mod64(ch16(t1, t2));
 }
-
-module.exports = CH64;
