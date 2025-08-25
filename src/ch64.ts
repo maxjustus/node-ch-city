@@ -16,72 +16,16 @@
 // Also tested with fuzzing against a few million random strings with lengths between 2 and 200
 // to ensure it matches the output of cityHash64 in ClickHouse.
 
-const k0 = 0xc3a5c85c97cb3127n;
-const k1 = 0xb492b66fbe98f273n;
-const k2 = 0x9ae16a3b2f90404fn;
-const k3 = 0xc949d7c7509e6557n;
-
-const mod64 = (n: bigint): bigint => n & 0xffffffffffffffffn;
-
-function rot64(val: bigint, shift: bigint): bigint {
-  shift = shift & 63n;
-
-  if (shift === 0n) return val;
-
-  // Rotate right
-  const right = val >> shift;
-  const left = mod64(val << (64n - shift));
-
-  return mod64(right | left);
-}
-
-function shiftMix(val: bigint): bigint {
-  val = mod64(val);
-
-  return mod64(val ^ (val >> 47n));
-}
-
-function hash128to64(low: bigint, high: bigint): bigint {
-  const mul = 0x9ddfea08eb382d69n;
-  let a = mod64((low ^ high) * mul);
-  a = mod64(a ^ (a >> 47n));
-  let b = mod64((high ^ a) * mul);
-  b = mod64(b ^ (b >> 47n));
-  b = mod64(b * mul);
-
-  return b;
-}
+import {
+  k0, k1, k2, k3,
+  mod64, rot64, shiftMix,
+  hash16, hash128to64,
+  weakHash32Seeds, weakHash32SeedsByte,
+  fetch32, fetch64,
+  type WeakHashResult
+} from './common.js';
 
 const ch16 = (u: bigint, v: bigint): bigint => hash128to64(u, v);
-
-interface WeakHashResult {
-  Low: bigint;
-  High: bigint;
-}
-
-function weakHash32Seeds(w: bigint, x: bigint, y: bigint, z: bigint, a: bigint, b: bigint): WeakHashResult {
-  a = mod64(a + w);
-  b = rot64(mod64(b + a + z), 21n);
-  const c = a;
-  a = mod64(a + x + y);
-  b = mod64(b + rot64(a, 44n));
-
-  return { Low: mod64(a + z), High: mod64(b + c) };
-}
-
-const fetch32 = (buf: Buffer, offset: number): bigint => BigInt(buf.readUInt32LE(offset));
-
-const fetch64 = (buf: Buffer, offset: number): bigint => buf.readBigUInt64LE(offset);
-
-const weakHash32SeedsByte = (buf: Buffer, offset: number, a: bigint, b: bigint): WeakHashResult =>
-  weakHash32Seeds(
-    fetch64(buf, offset),
-    fetch64(buf, offset + 8),
-    fetch64(buf, offset + 16),
-    fetch64(buf, offset + 24),
-    a,
-    b,
-  );
 
 function ch0to16(s: Buffer, length: number): bigint {
   if (length > 8) {

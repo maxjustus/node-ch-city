@@ -2,3 +2,4 @@ node_modules/
 dist/
 *.log
 .DS_Store
+rust-ch128_v1_0_2-cli/target/
