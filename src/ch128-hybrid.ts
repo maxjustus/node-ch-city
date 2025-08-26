@@ -43,10 +43,17 @@ export default function CH128(input: string | Buffer): bigint {
     return CH128TypeScript(input);
   }
   
+  const buf = Buffer.isBuffer(input) ? input : Buffer.from(input);
+  
+  // For small inputs, TypeScript is often faster (avoids WASM overhead)
+  // Threshold determined by benchmarking
+  if (forceMode === 'auto' && buf.length < 100) {
+    return CH128TypeScript(buf);
+  }
+  
   // Try to use WASM for better performance
   if (forceMode === 'wasm' || (forceMode === 'auto' && loadWasmModule() && wasmModule)) {
     try {
-      const buf = Buffer.isBuffer(input) ? input : Buffer.from(input);
       const hashStr = wasmModule.city_hash_128_string(buf);
       return BigInt(hashStr);
     } catch (error) {
@@ -54,14 +61,14 @@ export default function CH128(input: string | Buffer): bigint {
       if (forceMode === 'wasm') {
         throw error;
       }
-      console.warn('WASM CityHash128 failed, falling back to TypeScript:', error);
       wasmLoadError = error as Error;
       wasmLoaded = false;
+      return CH128TypeScript(buf);
     }
   }
   
   // Fall back to pure TypeScript implementation
-  return CH128TypeScript(input);
+  return CH128TypeScript(buf);
 }
 
 /**
