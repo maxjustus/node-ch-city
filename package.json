@@ -1,18 +1,50 @@
 {
   "name": "node-ch-city",
   "version": "1.0.0",
+  "description": "Fast TypeScript implementation of ClickHouse's CityHash functions (64-bit and 128-bit)",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "!dist/**/*.test.*",
+    "!dist/**/*.test.d.ts",
+    "!dist/**/*.test.js.map",
+    "wasm-cityhash/pkg/wasm_cityhash.cjs",
+    "wasm-cityhash/pkg/wasm_cityhash_bg.wasm"
+  ],
   "scripts": {
     "build": "tsc",
+    "build:wasm": "cd wasm-cityhash && wasm-pack build --target nodejs --out-dir pkg --release && mv pkg/wasm_cityhash.js pkg/wasm_cityhash.cjs",
+    "build:all": "npm run build && npm run build:wasm",
     "test": "node --test dist/*.test.js",
     "dev": "tsc --watch",
-    "pretest": "npm run build"
+    "pretest": "npm run build",
+    "prepublishOnly": "npm run build:all && npm test",
+    "clean": "rm -rf dist wasm-cityhash/pkg"
   },
   "engines": {
     "node": ">=18.0.0"
   },
+  "keywords": [
+    "cityhash",
+    "hash",
+    "clickhouse",
+    "cityhash64",
+    "cityhash128",
+    "hashing",
+    "typescript"
+  ],
+  "author": "",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yourusername/node-ch-city.git"
+  },
+  "bugs": {
+    "url": "https://github.com/yourusername/node-ch-city/issues"
+  },
+  "homepage": "https://github.com/yourusername/node-ch-city#readme",
   "devDependencies": {
     "typescript": "^5.0.0",
     "@types/node": "^20.0.0"

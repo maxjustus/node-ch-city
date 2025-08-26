@@ -1,0 +1,26 @@
+[package]
+name = "wasm-cityhash"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+wasm-bindgen = "0.2"
+cityhash-rs = "=1.0.1"
+console_error_panic_hook = "0.1"
+instant = { version = "0.1", features = ["wasm-bindgen"] }
+
+[dependencies.web-sys]
+version = "0.3"
+
+[profile.release]
+# Optimize for small binary size
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
+
+[package.metadata.wasm-pack]
+"wasm-opt" = ["-Oz", "--enable-simd"]

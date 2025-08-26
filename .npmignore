@@ -1,0 +1,25 @@
+# Source files
+src/
+*.ts
+!dist/**/*.d.ts
+
+# Test files
+**/*.test.*
+**/*.spec.*
+
+# Config files
+tsconfig.json
+.gitignore
+.github/
+
+# Rust CLI (not needed for npm package)
+rust-ch128_v1_0_2-cli/
+
+# Development files
+*.log
+.DS_Store
+node_modules/
+tags
+
+# Only include compiled dist folder
+!dist/
