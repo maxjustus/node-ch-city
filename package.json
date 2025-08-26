@@ -15,7 +15,7 @@
   ],
   "scripts": {
     "build": "tsc",
-    "build:wasm": "cd wasm-cityhash && wasm-pack build --target nodejs --out-dir pkg --release && mv pkg/wasm_cityhash.js pkg/wasm_cityhash.cjs",
+    "build:wasm": "cd wasm-cityhash && wasm-pack build --target nodejs --out-dir pkg --release && cp pkg/wasm_cityhash.js pkg/wasm_cityhash.cjs",
     "build:all": "npm run build && npm run build:wasm",
     "test": "node --test dist/*.test.js",
     "dev": "tsc --watch",
