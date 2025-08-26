@@ -1,5 +1,6 @@
 use wasm_bindgen::prelude::*;
 use cityhash_rs::cityhash_102_128;
+use ch_cityhash102::cityhash64;
 
 // For error handling in WASM
 #[wasm_bindgen]
@@ -7,19 +8,20 @@ pub fn init_panic_hook() {
     console_error_panic_hook::set_once();
 }
 
-// CityHash64 - using the 110 implementation from cityhash-rs
-// Note: cityhash-rs doesn't export 64-bit version directly, 
-// so we'll focus on the 128-bit version which we have
+// CityHash64 - using the ClickHouse-specific implementation
 #[wasm_bindgen]
 pub fn city_hash_64(input: &[u8]) -> Vec<u32> {
-    // For now, using a placeholder since cityhash-rs doesn't export cityhash_64
-    // In production, you'd need to implement this or use a different crate
-    let hash = cityhash_102_128(input);
-    // Take the lower 64 bits
+    let hash = cityhash64(input);
     vec![
         (hash >> 32) as u32,  // bits 32-63
         hash as u32,           // bits 0-31
     ]
+}
+
+// Alternative: Return CityHash64 as BigInt-compatible string
+#[wasm_bindgen]
+pub fn city_hash_64_string(input: &[u8]) -> String {
+    cityhash64(input).to_string()
 }
 
 // CityHash128 - returns as four u32s (128 bits total)
