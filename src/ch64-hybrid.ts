@@ -49,17 +49,10 @@ export default function CH64(input: string | Buffer): bigint {
     return CH64TypeScript(input);
   }
   
-  const bytes = Buffer.isBuffer(input) ? input : Buffer.from(input);
-  
-  // For small inputs, TypeScript is often faster (avoids WASM overhead)
-  // Threshold determined by benchmarking
-  if (forceMode === 'auto' && bytes.length < 100) {
-    return CH64TypeScript(bytes);
-  }
-  
+  // Try WASM first (it's faster for nearly all real-world inputs)
   if (forceMode === 'wasm' || (forceMode === 'auto' && loadWasmModule() && wasmModule)) {
     try {
-      // Use string-based API for simplicity and accuracy
+      const bytes = Buffer.isBuffer(input) ? input : Buffer.from(input);
       const hashStr = wasmModule.city_hash_64_string(bytes);
       return BigInt(hashStr);
     } catch (error) {
@@ -67,12 +60,12 @@ export default function CH64(input: string | Buffer): bigint {
         throw error; // If forced to use WASM, don't fall back
       }
       // Fall back to TypeScript if WASM fails
-      return CH64TypeScript(bytes);
+      return CH64TypeScript(input);
     }
   }
   
-  // Default to TypeScript implementation
-  return CH64TypeScript(bytes);
+  // Default to TypeScript implementation if WASM unavailable
+  return CH64TypeScript(input);
 }
 
 /**

@@ -2,19 +2,17 @@
 
 ## Hybrid WASM/TypeScript Implementation
 
-This package provides both WASM and pure TypeScript implementations with automatic selection based on:
+This package provides both WASM and pure TypeScript implementations with automatic selection:
 
-1. **Availability**: WASM module must be built and loadable
-2. **Performance characteristics**: 
-   - Small inputs (<100 bytes): TypeScript is often faster (no WASM overhead)
-   - Large inputs (>1KB): WASM is 4-27x faster
+1. **Primary**: Use WASM when available (faster for almost all inputs)
+2. **Fallback**: TypeScript implementation when WASM unavailable
+3. **Performance**: WASM is 2-23x faster for typical inputs
 
 ## Why Not WASM-Only?
 
 - **Compatibility**: Works in all Node.js environments, even those without WASM support
 - **Zero build dependencies**: Pure TypeScript fallback requires no toolchain
-- **Optimal performance**: Avoids WASM overhead for small inputs where JS is faster
-- **Progressive enhancement**: Automatically uses WASM when beneficial
+- **Progressive enhancement**: Automatically uses WASM when available
 
 ## Implementation Details
 
