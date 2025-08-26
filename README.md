@@ -1,15 +1,14 @@
 # node-ch-city
 
-Fast TypeScript implementation of ClickHouse's CityHash functions (64-bit and 128-bit v1.0.2).
+Fast TypeScript/WASM implementation of ClickHouse's CityHash functions.
 
 ## Features
 
-- **CityHash64**: ClickHouse-compatible 64-bit hash function
-- **CityHash128 v1.0.2**: ClickHouse-compatible 128-bit hash function
-- Written in TypeScript with full type definitions
-- Thoroughly tested against reference implementations
-- High performance: ~2.5M hashes/sec (64-bit), ~700K hashes/sec (128-bit)
-- Zero dependencies in production
+- **CityHash64** and **CityHash128 v1.0.2** 
+- Automatic WASM acceleration (4-27x faster for larger inputs)
+- TypeScript with full type definitions
+- Tested against ClickHouse and reference implementations
+- Zero runtime dependencies
 
 ## Installation
 
@@ -58,78 +57,36 @@ Computes the 128-bit CityHash v1.0.2 of the input string or buffer. Returns a bi
 
 ## Testing
 
-The implementation is extensively tested:
-
-- Unit tests for various input sizes and edge cases
-- Fuzz testing with thousands of random strings
-- Validation against ClickHouse's implementation (cityHash64)
-- Validation against cityhash-rs v1.0.1 reference (cityHash128)
-
 ```bash
 npm test
 ```
 
+Tests validate against:
+- ClickHouse's cityHash64 implementation  
+- cityhash-rs v1.0.1 reference for cityHash128
+
 ## Performance
 
-Benchmarked on Apple M4:
-
-- **CityHash64**: ~2.5 million hashes per second
-- **CityHash128**: ~700,000 hashes per second
-
-### WASM Version (Optional)
-
-For potentially better performance, you can compile the Rust implementation to WebAssembly:
-
-```bash
-# Prerequisites: Rust and wasm-pack
-cd wasm-cityhash
-./build.sh
-
-# The WASM module will be in wasm-cityhash/pkg/
-```
-
-Expected performance improvements with WASM:
-- **Small strings (< 100 bytes)**: TypeScript is often faster (no WASM overhead)
-- **Large strings (> 1KB)**: WASM can be 2-5x faster
-- **Batch processing**: WASM significantly faster due to reduced JS/WASM boundary crossings
-
-To use WASM version:
-```typescript
-import { initWasm, cityHash64Wasm, cityHash128Wasm } from 'node-ch-city/wasm-wrapper';
-
-await initWasm();
-const hash = cityHash64Wasm('Hello, world!');
-```
+The library automatically uses WASM when available for better performance:
+- **Small strings**: Pure TypeScript (avoids WASM overhead)
+- **Large strings**: WASM (4-27x faster)
 
 ## Development
 
 ```bash
-# Install dependencies
 npm install
-
-# Build TypeScript
-npm run build
-
-# Run tests
 npm test
-
-# Watch mode for development
-npm run dev
 ```
 
-## Compatibility
+To build WASM acceleration (optional):
+```bash
+cd wasm-cityhash && ./build.sh
+```
 
-- Node.js >= 18.0.0 (for native BigInt and built-in test runner)
-- Full ESM and CommonJS support
-- TypeScript type definitions included
+## Requirements
+
+- Node.js >= 18.0.0
 
 ## License
 
 MIT
-
-## Implementation Notes
-
-- Uses native BigInt for accurate 64-bit and 128-bit arithmetic
-- Matches ClickHouse's specific CityHash implementation
-- CityHash128 implements v1.0.2 as used by ClickHouse
-- All operations use unsigned 64-bit arithmetic with proper overflow handling
