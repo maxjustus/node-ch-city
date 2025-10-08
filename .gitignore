@@ -5,3 +5,4 @@ dist/
 rust-ch128_v1_0_2-cli/target/
 wasm-cityhash/target/
 wasm-cityhash/pkg/*.cjs
+*.tgz

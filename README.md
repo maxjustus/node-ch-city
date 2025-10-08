@@ -5,8 +5,10 @@ Fast TypeScript/WASM implementation of ClickHouse's CityHash functions.
 ## Features
 
 - **CityHash64** and **CityHash128 v1.0.2** 
+  - the CityHash64 implementation matches the output of ClickHouse's `cityHash64` function.
+  - the cityHash128 implementation matches what ClickHouse uses for things like compressed block
+    checksums in its native chunked compression format.
 - Automatic WASM acceleration (4-27x faster for larger inputs)
-- TypeScript with full type definitions
 - Tested against ClickHouse and cityhash-rs v1.0.1 (Rust implementation)
 - Zero runtime dependencies
 
@@ -61,15 +63,9 @@ Computes the 128-bit CityHash v1.0.2 of the input string or buffer. Returns a bi
 npm test
 ```
 
-Tests validate against:
-- ClickHouse's cityHash64 implementation  
-- cityhash-rs v1.0.1 crate (CityHash128 v1.0.2, matching ClickHouse)
-
-## Performance
-
-The library automatically uses WASM when available for better performance:
-- **Small strings**: Pure TypeScript (avoids WASM overhead)
-- **Large strings**: WASM (4-27x faster)
+The suite checks:
+- precomputed value -> hash mappings that match ClickHouse outputs
+- Consistency between the pure TypeScript and WASM implementations
 
 ## Development
 
@@ -78,7 +74,7 @@ npm install
 npm test
 ```
 
-To build WASM acceleration (optional):
+To build WASM acceleration:
 ```bash
 cd wasm-cityhash && ./build.sh
 ```

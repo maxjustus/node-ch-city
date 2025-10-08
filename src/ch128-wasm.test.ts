@@ -1,102 +1,72 @@
 import { default as ch128Hybrid, forceImplementation } from "./ch128-hybrid.js";
+import ch128TypeScript from "./ch128.js";
 import { test, describe } from "node:test";
 import assert from "node:assert";
-import { execSync } from "node:child_process";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { Buffer } from "node:buffer";
+import { CH128_TEST_VECTORS } from "./test-vectors.js";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-
-describe("ch128 WASM vs Rust CLI", () => {
-  const getRustHash = (input: string | Buffer): string => {
-    const rustBinary = path.join(__dirname, "..", "rust-ch128_v1_0_2-cli", "target", "release", "ch128-cli");
-    const inputBuffer = Buffer.isBuffer(input) ? input : Buffer.from(input);
-    const result = execSync(rustBinary, {
-      input: inputBuffer,
-      encoding: "utf8",
-      timeout: 5000,
-    });
-    return result.trim();
-  };
-
-  const testImplementation = (implName: 'wasm' | 'typescript') => {
-    describe(`${implName} implementation`, () => {
-      // Force the implementation
+describe("ch128 hybrid implementation", () => {
+  const testImplementation = (implName: "wasm" | "typescript") => {
+    describe(`${implName} mode`, () => {
       test.beforeEach(() => {
         try {
           forceImplementation(implName);
-        } catch (e) {
-          // WASM might not be available
-          if (implName === 'wasm') {
-            console.log('WASM not available, skipping WASM tests');
+        } catch (error) {
+          if (implName === "wasm") {
+            console.warn("WASM not available, skipping WASM-specific tests");
             test.skip();
+          } else {
+            throw error;
           }
         }
       });
 
-      const expectEqualHashes = (input: string, expectedHash?: string) => {
-        const jsHash = ch128Hybrid(input).toString();
-        const rustHash = expectedHash || getRustHash(input);
-
-        assert.deepStrictEqual(
-          {
-            input,
-            implementation: implName,
-            hash: jsHash,
-          },
-          {
-            input,
-            implementation: implName,
-            hash: rustHash,
-          },
-          `Hash mismatch for input: "${input}" using ${implName}`
-        );
-      };
-
-      test("empty string", () => {
-        expectEqualHashes("");
+      test("matches reference vectors", () => {
+        for (const { input, expected } of CH128_TEST_VECTORS) {
+          const result = ch128Hybrid(input).toString();
+          assert.strictEqual(
+            result,
+            expected,
+            `Unexpected hash for input ${typeof input === "string" ? `"${input}"` : "Buffer"} using ${implName}`,
+          );
+        }
       });
 
-      test("single character", () => {
-        expectEqualHashes("a");
+      test("handles buffer input consistently", () => {
+        const buffer = Buffer.from([1, 3, 5, 7, 9, 11, 13, 15]);
+        const hash = ch128Hybrid(buffer).toString();
+        const baseline = ch128TypeScript(buffer).toString();
+        assert.strictEqual(hash, baseline);
       });
 
-      test("short strings (< 8 bytes)", () => {
-        expectEqualHashes("test");
-        expectEqualHashes("hello");
-        expectEqualHashes("1234567");
-      });
+      if (implName === "wasm") {
+        test("matches TypeScript implementation for random samples", () => {
+          const randomSamples: string[] = [];
+          const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 
-      test("medium strings (8-16 bytes)", () => {
-        expectEqualHashes("12345678");
-        expectEqualHashes("1234567890123456");
-      });
+          for (let i = 0; i < 20; i++) {
+            let sample = "";
+            const length = Math.floor(Math.random() * 100) + 1;
+            for (let j = 0; j < length; j++) {
+              sample += chars[Math.floor(Math.random() * chars.length)];
+            }
+            randomSamples.push(sample);
+          }
 
-      test("longer strings (> 16 bytes)", () => {
-        expectEqualHashes("The quick brown fox jumps over the lazy dog");
-        expectEqualHashes("abcdefghijklmnopqrstuvwxyz");
-      });
-
-      test("very long strings (> 128 bytes)", () => {
-        expectEqualHashes("x".repeat(200));
-        expectEqualHashes("Lorem ipsum ".repeat(50));
-      });
-
-      test("binary data", () => {
-        const binaryInput = Buffer.from([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 255, 254, 253]);
-        const jsHash = ch128Hybrid(binaryInput).toString();
-        const rustHash = getRustHash(binaryInput);
-        assert.strictEqual(jsHash, rustHash);
-      });
+          for (const sample of randomSamples) {
+            const wasmHash = ch128Hybrid(sample).toString();
+            const tsHash = ch128TypeScript(sample).toString();
+            assert.strictEqual(wasmHash, tsHash, `Mismatch for random sample "${sample}"`);
+          }
+        });
+      }
     });
   };
 
-  // Test both implementations
-  testImplementation('typescript');
-  testImplementation('wasm');
+  testImplementation("typescript");
+  testImplementation("wasm");
 
-  // Reset to auto mode after tests
   test.after(() => {
-    forceImplementation('auto');
+    forceImplementation("auto");
   });
 });
